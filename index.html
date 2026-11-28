@@ -1,0 +1,927 @@
+<!-- 
+-download data
+-display poi/am data *
+-image in header *
+-display poi/am data *
+-image in header *
+-dropdowns !
+-read more page !
+---iframe
+---popup window with x
+---anchor links
+-clean up reused code *
+-->
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <title>CAI Webmap</title>
+    <meta property="og:description" content="WebMap" />
+    <meta property="og:category" content="Events & Queries" />
+    <meta property="og:order" content="1" />
+    <meta property="og:created" content="2025-06-25" />
+    <meta charset='utf-8'>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel='stylesheet' href='https://unpkg.com/maplibre-gl@6.17.0/dist/maplibre-gl.css' />
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        * {
+            /* border: 1px solid red; */
+            margin: 0;
+            padding: 0;
+        }
+
+
+        html,
+        body,
+        #map {
+            height: 100%;
+            overflow-x: hidden;
+            overflow-y: hidden;
+        }
+
+        .rank-bar-block {
+            float: left;
+            width: 1.6vh;
+            height: 1.6vh;
+            border: 0.2vw solid white;
+            text-align: center;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .selected {
+            border: 0.2vw solid black;
+            color: black !important;
+        }
+
+        .rank-bar {
+            text-align: center;
+            display: flex;
+            flex-wrap: nowrap;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .rank-number-label {
+            font-size: 1.6vh;
+
+        }
+
+        .metric-label {
+            display: flex;
+            align-items: center;
+            text-wrap: nowrap;
+        }
+
+        .metric-label>svg {
+            margin: 0.5vh;
+            width: 3vh;
+        }
+
+        #info-panel{
+            position: absolute;
+            right: 0.5%;
+            bottom: 2.5%;
+            height: 95%;
+            border-radius: 15px;
+            overflow-y: hidden;
+            overflow-x: hidden;
+            border: 2px solid #144228;
+            transition-property: width;
+            transition-duration: 0.5s;
+        }
+
+
+        #info-panel.normal{
+            width: 33%;
+            background: rgba(255, 255, 255, 0.8);
+        }
+
+        #info-panel.compare {
+            width: 20%;
+            background: rgba(255, 0, 255, 0.8);
+        }
+
+
+        /* #mode-panel {
+            position: absolute;
+            right: 45%;
+            bottom: 0.5%;
+            width: 10%;
+            height: 5%;
+            overflow: hidden;
+            background: rgba(255, 255, 255, 0.8);
+            border-radius: 15px;
+            text-align: center;
+            display: flex;
+            justify-content: space-evenly;
+            align-items: center;
+            cursor: default;
+            border: 2px solid #144228;
+        } */
+
+        /* #reset-mode {
+            display: none;
+            cursor: pointer;
+        } */
+
+
+        .metric:not(.selected):hover {
+            background-color: rgba(200, 200, 200, 0.5);
+        }
+
+        #top-info-panel {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            width: 100%;
+            height: 13%;
+            background-position: center;
+            text-shadow: 0.1vh 0.1vh white, -0.1vh -0.1vh white, -0.1vh 0.1vh white, 0.1vh -0.1vh white;
+            background-size: cover;
+            background-repeat: no-repeat;
+            padding: 0 2% 0 2%;
+            box-sizing: border-box;
+        }
+
+        #top-info-panel>div {
+            display: flex;
+            gap: 0.3vw;
+        }
+
+        #middle-info-panel {
+            height: 50%;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.5vh 0.5vh 0 0.5vh;
+        }
+
+        .metric {
+            width: 95%;
+            display: flex;
+            cursor: pointer;
+            border-radius: 10px;
+            justify-content: space-between;
+            padding: 0.5vh;
+            z-index: 2;
+            border: 2px solid transparent;
+            font-size: 2vh;
+        }
+
+
+
+        #bottom-info-panel {
+            width: 100%;
+            height: 37%;
+            display: flex;
+            flex-direction: row;
+        }
+
+        #bottom-right {
+            display: flex;
+            align-items: center;
+            justify-content: flex-start;
+            flex-direction: column;
+            gap: 1vh;
+            flex: 1;
+        }
+
+        #bottom-right>div {
+            border: 1px solid black;
+            width: 90%;
+            border-radius: 10px;
+        }
+
+        #mpi-row {
+            border: 2px solid black;
+        }
+
+        #compare-button {
+            height: 30%;
+            display: none;
+        }
+
+        #read-more-button {
+            height: 15%;
+            display: flex;
+        }
+
+        #feature_name_field {
+            text-wrap: wrap;
+        }
+
+        #read-more-panel {
+            position: absolute;
+            top: 5%;
+            left: 5%;
+            width: 90%;
+            height: 90%;
+            background-color: white;
+            z-index: 4;
+            border-radius: 15px;
+            border: 2px solid #144228;
+            overflow-y: hidden;
+            display: none;
+        }
+
+        #read-more-panel>iframe {
+            width: 100%;
+            height: 100%;
+        }
+
+        #read-more-top-bar {
+            width: 100%;
+            background-color: red;
+            height: 6%;
+            display: flex;
+            flex-direction: row-reverse;
+        }
+
+        #read-more-top-bar>* {
+            width: 3.5vh;
+            height: 3.5vh;
+            border: 1px solid blue;
+            margin: 1vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #welcome-panel {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: white;
+            z-index: 3;
+        }
+    </style>
+</head>
+
+<!-- 
+mpi
+poi
+am
+seasonality
+transit
+population
+price
+terrain
+-->
+
+<body>
+    <template id="rank-bar-template">
+        <div class="rank-bar">
+            <div class="rank-bar-block block-1" style="background-color: #a50026; color: #a50026;">
+                <span class="rank-number-label">1</span>
+            </div>
+            <div class="rank-bar-block block-2" style="background-color: #da372a; color: #da372a">
+                <span class="rank-number-label">2</span>
+            </div>
+            <div class="rank-bar-block block-3" style="background-color: #f67b4a; color: #f67b4a">
+                <span class="rank-number-label">3</span>
+            </div>
+            <div class="rank-bar-block block-4" style="background-color: #fdbf6f; color: #fdbf6f">
+                <span class="rank-number-label">4</span>
+            </div>
+            <div class="rank-bar-block block-5" style="background-color: #feeea2; color: #feeea2">
+                <span class="rank-number-label">5</span>
+            </div>
+            <div class="rank-bar-block block-6" style="background-color: #eaf6a2; color: #eaf6a2">
+                <span class="rank-number-label">6</span>
+            </div>
+            <div class="rank-bar-block block-7" style="background-color: #b7e075; color: #b7e075">
+                <span class="rank-number-label">7</span>
+            </div>
+            <div class="rank-bar-block block-8" style="background-color: #74c365; color: #74c365">
+                <span class="rank-number-label">8</span>
+            </div>
+            <div class="rank-bar-block block-9" style="background-color: #229c52; color: #229c52">
+                <span class="rank-number-label">9</span>
+            </div>
+            <div class="rank-bar-block block-10" style="background-color: #006837; color: #006837">
+                <span class="rank-number-label">10</span>
+            </div>
+        </div>
+    </template>
+
+    <div id="read-more-panel">
+        <div id="read-more-top-bar">
+            <div id="read-more-x">
+                <svg xmlns="http://www.w3.org/2000/svg"
+                    viewBox="0 0 24 24"><!-- Icon from coolicons by Kryston Schwarze - https://github.com/krystonschwarze/coolicons/blob/main/LICENSE -->
+                    <path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"
+                        stroke-width="2" d="m6 6l12 12m0-12L6 18" />
+                </svg>
+            </div>
+        </div>
+        <iframe src="./read_more.html"></iframe>
+    </div>
+
+    <div id="map"></div>
+    <!-- <div id="mode-panel">
+        <h4>Mode: <span id="mode-label">Overall</span></h4>
+        <h2 id="reset-mode">&olarr;</h2>
+    </div> -->
+    <div id="info-panel" class="normal">
+        <div id="welcome-panel">
+            Welcome to CAI!
+        </div>
+
+        <div id="top-info-panel">
+            <h2 id="feature_name_field">Name</h2>
+            <div>
+                <h3>#<span id="feature_id_field">fID</span></h3>
+                <h3>·</h3>
+                <h3><span id="feature_type_field">type</span></h3>
+            </div>
+        </div>
+
+        <div id="middle-info-panel">
+            <div class="metric" id="mpi-row">
+                <div class="metric-label">
+                    <svg xmlns="http://www.w3.org/2000/svg"
+                        viewBox="0 0 24 24"><!-- Icon from Material Symbols by Google - https://github.com/google/material-design-icons/blob/master/LICENSE -->
+                        <path fill="currentColor"
+                            d="m8 18l4-3.05L16 18l-1.5-4.95l4-2.85h-4.9L12 5l-1.6 5.2H5.5l4 2.85zm4 4q-2.075 0-3.9-.788t-3.175-2.137T2.788 15.9T2 12t.788-3.9t2.137-3.175T8.1 2.788T12 2t3.9.788t3.175 2.137T21.213 8.1T22 12t-.788 3.9t-2.137 3.175t-3.175 2.138T12 22" />
+                    </svg>
+                    <p>
+                        Access to Culture:
+                        <span id="feature_mpi_field">0</span>
+                    </p>
+                </div>
+            </div>
+            <div class="metric" id="poi-row">
+                <div class="metric-label">
+                    <svg xmlns="http://www.w3.org/2000/svg"
+                        viewBox="0 0 15 15"><!-- Icon from Pinhead Map Icons by Quincy Morgan - https://creativecommons.org/publicdomain/zero/1.0/ -->
+                        <path fill="currentColor"
+                            d="M10.12 8.74c.21.62.22 1.23.04 1.83c-.02.09-.04.19-.08.27l-.19.38c-.07.17-.1.29-.1.53l.02.37l-.01.11v.27H5.25l-.01-.15V11.3c.01-.35.06-.69.08-1.03c0-.1.06-.13.13-.13h.05c.6.01 1.21-.01 1.8-.13c.88-.18 1.69-.51 2.42-.99l.27-.19c.04-.03.07-.05.13-.09M7.96 0c.3.09.6.18.86.37c.39.31.61.68.6 1.17c0 .66.1 1.48-.08 1.8l-.26.12c-.12.05-.23.08-.38.08v.48l2.26.33v1.81h-.77l-.12.5c-.04.16-.07.32-.08.48c-.03.37-.24.6-.52.82C8.6 8.61 7.62 9 6.53 9.11c-.3.03-.6.01-.93.01l.14-.36c.02-.06.05-.12.08-.18c.12-.22.19-.44.19-.68L6 7.75c-.01-.16 0-.32 0-.5H4.46c.02-.58-.01-1.14.07-1.7c.09-.62.52-1.04 1.14-1.27c.21-.08.43-.16.65-.23c.1-.04.14-.09.15-.2c.04-.41-.05-.77-.32-1.08A.6.6 0 0 1 6 2.38v-.1c.02-.31-.02-.63.03-.93C6.18.64 6.64.21 7.38.03L7.47 0zM4 15v-1.5h7V15z" />
+                    </svg>
+                    <p>
+                        Points of Interest:
+                        <span id="feature_poi_field">0</span>
+                        /km<sup>2</sup>
+                    </p>
+                </div>
+            </div>
+            <div class="metric" id="am-row">
+                <div class="metric-label">
+                    <svg xmlns="http://www.w3.org/2000/svg"
+                        viewBox="0 0 24 24"><!-- Icon from IconOven by Appic Marketing - MIT -->
+                        <g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"
+                            stroke-width="1.5">
+                            <path d="M5.25 4.75v8m13.5-8v8m-15-6.5h16.5m-16.5 3.5h16.5" />
+                            <rect width="18.5" height="3" x="2.75" y="12.75" rx="1.5" />
+                            <path d="M5.25 15.75v5.5m13.5-5.5v5.5" />
+                        </g>
+                    </svg>
+                    <p>
+                        Amenities:
+                        <span id="feature_am_field">0</span>
+                        /km<sup>2</sup>
+                    </p>
+                </div>
+            </div>
+            <div class="metric" id="seasonality-row">
+                <div class="metric-label">
+                    <svg xmlns="http://www.w3.org/2000/svg"
+                        viewBox="0 0 24 24"><!-- Icon from Griddy Icons by Zuzana Benova - https://github.com/griddy-icons/griddy-icons/blob/main/LICENSE -->
+                        <path fill="currentColor"
+                            d="M17.5 7.525V7.5C17.5 4.465 15.035 2 12 2C9.7 2 7.68 3.415 6.875 5.515C4.23 5.28 2 7.395 2 10c0 1.635.87 3.11 2.265 3.905A4.253 4.253 0 0 0 8.5 18.5h2.75v2H10V22h4v-1.5h-1.25V13H16v-1.5h-3.25V8h-1.5v4.69l-2.47-2.47l-1.06 1.06l3.53 3.53V17H8.5a2.755 2.755 0 0 1-2.75-2.75c0-.2.025-.4.07-.61l.14-.62l-.59-.24A2.985 2.985 0 0 1 3.5 10c0-1.885 1.735-3.395 3.715-2.91l.73.18l.18-.725a3.986 3.986 0 0 1 3.88-3.04c2.205 0 4 1.795 4 4v1.5h1c1.93 0 3.5 1.57 3.5 3.5s-1.57 3.5-3.5 3.5h-3v1.5h3c2.755 0 5-2.245 5-5a5.003 5.003 0 0 0-4.5-4.975z" />
+                    </svg>
+                    <p>
+                        Seasonality:
+                        <span id="feature_seasonality_field">0</span>
+                        ΔNDVI
+                    </p>
+                </div>
+            </div>
+            <div class="metric" id="transit-row">
+                <div class="metric-label">
+                    <svg xmlns="http://www.w3.org/2000/svg"
+                        viewBox="0 0 24 24"><!-- Icon from Griddy Icons by Zuzana Benova - https://github.com/griddy-icons/griddy-icons/blob/main/LICENSE -->
+                        <path fill="currentColor" fill-rule="evenodd"
+                            d="M17.25 2H6.75A2.755 2.755 0 0 0 4 4.75v14.5c0 .69.56 1.25 1.25 1.25H6.5V22H8v-1.5h8V22h1.5v-1.5h1.25c.69 0 1.25-.56 1.25-1.25V4.75A2.755 2.755 0 0 0 17.25 2M6.75 3.5h10.5c.69 0 1.25.56 1.25 1.25v.75h-13v-.75c0-.69.56-1.25 1.25-1.25M5.5 7h13v6.5h-13zm0 12v-4h13v4zM8 18a1 1 0 1 0 0-2a1 1 0 0 0 0 2m9-1a1 1 0 1 1-2 0a1 1 0 0 1 2 0m5.5-7H21v3h1.5zm-21 0H3v3H1.5z"
+                            clip-rule="evenodd" />
+                    </svg>
+                    <p>
+                        Transit:
+                        <span id="feature_transit_field">0</span>
+                        Stops
+                    </p>
+                </div>
+            </div>
+            <div class="metric" id="population-row">
+                <div class="metric-label">
+                    <svg xmlns="http://www.w3.org/2000/svg"
+                        viewBox="0 0 15 16"><!-- Icon from FormKit Icons by FormKit, Inc - https://github.com/formkit/formkit/blob/master/packages/icons/LICENSE -->
+                        <path fill="currentColor"
+                            d="M7.5 7a2.5 2.5 0 0 1 0-5a2.5 2.5 0 0 1 0 5m0-4C6.67 3 6 3.67 6 4.5S6.67 6 7.5 6S9 5.33 9 4.5S8.33 3 7.5 3" />
+                        <path fill="currentColor"
+                            d="M13.5 11c-.28 0-.5-.22-.5-.5s.22-.5.5-.5s.5-.22.5-.5A2.5 2.5 0 0 0 11.5 7h-1c-.28 0-.5-.22-.5-.5s.22-.5.5-.5c.83 0 1.5-.67 1.5-1.5S11.33 3 10.5 3c-.28 0-.5-.22-.5-.5s.22-.5.5-.5A2.5 2.5 0 0 1 13 4.5c0 .62-.22 1.18-.6 1.62c1.49.4 2.6 1.76 2.6 3.38c0 .83-.67 1.5-1.5 1.5m-12 0C.67 11 0 10.33 0 9.5c0-1.62 1.1-2.98 2.6-3.38c-.37-.44-.6-1-.6-1.62A2.5 2.5 0 0 1 4.5 2c.28 0 .5.22.5.5s-.22.5-.5.5C3.67 3 3 3.67 3 4.5S3.67 6 4.5 6c.28 0 .5.22.5.5s-.22.5-.5.5h-1A2.5 2.5 0 0 0 1 9.5c0 .28.22.5.5.5s.5.22.5.5s-.22.5-.5.5m9 3h-6c-.83 0-1.5-.67-1.5-1.5v-1C3 9.57 4.57 8 6.5 8h2c1.93 0 3.5 1.57 3.5 3.5v1c0 .83-.67 1.5-1.5 1.5m-4-5A2.5 2.5 0 0 0 4 11.5v1c0 .28.22.5.5.5h6c.28 0 .5-.22.5-.5v-1A2.5 2.5 0 0 0 8.5 9z" />
+                    </svg>
+                    <p>
+                        Nearby Population:
+                        <span id="feature_population_field">0</span>
+                    </p>
+                </div>
+            </div>
+            <div class="metric" id="price-row">
+                <div class="metric-label">
+                    <svg xmlns="http://www.w3.org/2000/svg"
+                        viewBox="0 0 24 24"><!-- Icon from TDesign Icons by TDesign - https://github.com/Tencent/tdesign-icons/blob/main/LICENSE -->
+                        <defs>
+                            <path id="SVGS9q3IkIf" d="M21.5 11v10h-19V11z" />
+                        </defs>
+                        <g fill="none">
+                            <use href="#SVGS9q3IkIf" />
+                            <path
+                                d="M12 13.5a2.5 Mortonhall Golf Course2.5 0 1 1 0 5a2.5 2.5 0 0 1 0-5m5.136-7.209L19 5.67l1.824 5.333H3.002L3 11.004L14.146 2.1z" />
+                            <path stroke="currentColor" stroke-linecap="square" stroke-width="2"
+                                d="M21 11.003h-.176L19.001 5.67L3.354 11.003L3 11m-.5.004H3L14.146 2.1l2.817 3.95" />
+                            <g stroke="currentColor" stroke-linecap="square" stroke-width="2">
+                                <path d="M14.5 16a2.5 2.5 0 1 1-5 0a2.5 2.5 0 0 1 5 0Z" />
+                                <use href="#SVGS9q3IkIf" />
+                                <path
+                                    d="M2.5 11h2a2 2 0 0 1-2 2zm19 0h-2a2 2 0 0 0 2 2zm-19 10h2.002A2 2 0 0 0 2.5 18.998zm19 0h-2a2 2 0 0 1 2-2z" />
+                            </g>
+                        </g>
+                    </svg>
+                    <p>
+                        Price: £
+                        <span id="feature_price_field">0</span>
+                    </p>
+                </div>
+            </div>
+            <div class="metric" id="terrain-row">
+                <div class="metric-label">
+                    <svg xmlns="http://www.w3.org/2000/svg"
+                        viewBox="0 0 32 32"><!-- Icon from Carbon by IBM - Apache 2.0 -->
+                        <path fill="currentColor"
+                            d="M24 17h-6a1 1 0 0 1-1-1V4a2.003 2.003 0 0 0-2-2H5a2.003 2.003 0 0 0-2 2v24a2.003 2.003 0 0 0 2 2h22a2.003 2.003 0 0 0 2-2v-6a5.006 5.006 0 0 0-5-5m3 5v2h-4v-5h1a3.003 3.003 0 0 1 3 3M15 4v2h-4v2h4v2h-4v2h4v2h-4v2h4a3.003 3.003 0 0 0 3 3h3v5h-6.838l-3-1H5V4Zm10 24v-1h-2v1h-2v-1h-2v1h-2v-1h-2v1h-2v-1h-2v1H5v-3h5.838l3 1H27v2Z" />
+                    </svg>
+                    <p>
+                        Terrain:
+                        <span id="feature_terrain_field">0</span>
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <div id="bottom-info-panel">
+            <div id="chart-container">
+                <canvas id="radar-chart"></canvas>
+            </div>
+            <div id="bottom-right">
+                <div id="compare-button">Compare</div>
+                <div id="read-more-button">Read More</div>
+            </div>
+        </div>
+
+    </div>
+
+</body>
+<script type="module">
+    import * as maplibregl from 'https://unpkg.com/maplibre-gl@6.17.0/dist/maplibre-gl.mjs';
+
+    var compare_mode = false;
+
+
+    let field_ids = ["mpi", "poi", "am", "seasonality", "transit", "population", "price", "terrain"]
+    let number_format = new Intl.NumberFormat('en-GB', { style: 'decimal' })
+
+    function capitalize(str) {
+        var i, frags = str.split('_');
+        for (i = 0; i < frags.length; i++) {
+            frags[i] = frags[i].charAt(0).toUpperCase() + frags[i].slice(1);
+        }
+        return frags.join(' ');
+    }
+
+    function toggle_compare_mode() {
+        if (compare_mode) {
+            compare_mode = false;
+            document.getElementById("info-panel").classList.remove('compare');
+            document.getElementById("info-panel").classList.add('normal');
+        } else {
+            compare_mode = true;
+            document.getElementById("info-panel").classList.remove('normal');
+            document.getElementById("info-panel").classList.add('compare');
+        }
+        console.log(compare_mode)
+    }
+
+    const map = new maplibregl.Map({
+        container: 'map',
+        doubleClickZoom: false,
+        style: {
+            'version': 8,
+            'sources': {
+                'satellite': {
+                    'tiles': ['https://basemaps.cartocdn.com/rastertiles/voyager_nolabels/{z}/{x}/{y}.png?key=cb1_5f9u_1_5a4724b5cfa5da543deeb4cc'],
+                    'type': 'raster'
+                },
+            },
+            'layers': [
+                {
+                    'id': 'Satellite',
+                    'type': 'raster',
+                    'source': 'satellite',
+                },
+            ],
+        },
+        center: [-3.15, 55.93],
+        zoom: 11.5, //11.5
+        maxBounds: [
+            [-3.5, 55.8], // Southwest coordinates
+            [-2.8, 56.07]  // Northeast coordinates
+        ]
+    });
+
+    let hoveredFeatureId = null;
+    let selectedFeatureId = null;
+
+    const ctx = document.getElementById('radar-chart');
+    const data = {
+        labels: [
+            'Points of Interest',
+            'Amenities',
+            'Seasonality',
+            'Transit',
+            'Population',
+            'Price',
+            'Terrain'
+        ],
+        datasets: [{
+            data: [1, 1, 1, 1, 1, 1, 1],
+            fill: true,
+            backgroundColor: 'rgba(45, 135, 84, 0.4)',
+            borderColor: 'rgb(45, 135, 84)',
+            pointBackgroundColor: 'rgb(45, 135, 84)',
+            pointBorderColor: '#fff',
+            pointHoverBackgroundColor: '#fff',
+            pointHoverBorderColor: 'rgb(45, 135, 84)'
+        },
+        ]
+    };
+
+    const radar_chart = new Chart(ctx, {
+        type: 'radar',
+        data: data,
+        options: {
+            elements: {
+                line: {
+                    borderWidth: 5
+                }
+            },
+            plugins: {
+                legend: {
+                    display: false
+                }
+            },
+            scales: {
+                r: {
+                    max: 10,
+                    min: 0,
+                    ticks: {
+                        stepSize: 1
+                    }
+                }
+            },
+            animation: {
+                duration: 500,
+            },
+            layout: {
+                padding: -50
+            }
+        },
+    });
+
+    //build map
+    map.on('load', () => {
+        map.setGlobalStateProperty('mode', 'mpi');
+        document.getElementById('mpi-row').style.backgroundColor = 'rgba(45, 135, 84, 0.3)';
+
+        map.addSource('polygons', {
+            'type': 'geojson',
+            'data': './web_test_data.geojson',
+            'promoteId': 'id'
+        });
+
+        map.addSource('pois', {
+            'type': 'geojson',
+            'data': './pois.geojson',
+        });
+
+        map.addSource('ams', {
+            'type': 'geojson',
+            'data': './ams.geojson',
+        });
+
+        map.addLayer({
+            'id': 'polygon-fill',
+            'type': 'fill',
+            'source': 'polygons',
+            'layout': {},
+            'paint': {
+                'fill-color': [
+                    'step',
+                    ['get', 'mpi_bin'],
+                    '#a50026', 1, '#a50026', 2, '#da372a', 3, '#f67b4a', 4, '#fdbf6f', 5, '#feeea2', 6, '#eaf6a2', 7, '#b7e075', 8, '#74c365', 9, '#229c52', 10, '#006837'
+                ],
+                'fill-opacity': 0.4
+            }
+        });
+
+        map.addLayer({
+            'id': 'polygon-outline',
+            'type': 'line',
+            'source': 'polygons',
+            'layout': {},
+            'paint': {
+                'line-color': "#144228",
+                'line-width': [
+                    'case',
+                    ['boolean', ['feature-state', 'hover'], false],
+                    4,
+                    1
+                ]
+            }
+
+        });
+
+        map.addLayer({
+            'id': 'poi-markers',
+            'type': 'circle',
+            'source': 'pois',
+            'layout': {},
+            'paint': {
+                'circle-color': "#ff0000",
+            },
+            'minzoom': 13,
+            'filter': [
+                'case',
+                ['==', 'mpi', ['global-state', 'mode']],
+                true,
+                ['!=', 'poi', ['global-state', 'mode']],
+                false,
+                ['==', 'poi', ['global-state', 'mode']],
+            ]
+        });
+
+        map.addLayer({
+            'id': 'am-markers',
+            'type': 'circle',
+            'source': 'ams',
+            'layout': {},
+            'paint': {
+                'circle-color': "#0000ff",
+            },
+            'minzoom': 13,
+            'filter': [
+                'case',
+                ['==', 'mpi', ['global-state', 'mode']],
+                true,
+                ['!=', 'am', ['global-state', 'mode']],
+                false,
+                ['==', 'am', ['global-state', 'mode']],
+            ]
+        });
+
+        field_ids.forEach((id) => {
+            const rank_bar_template = document.querySelector('#rank-bar-template');
+            const rank_bar_template_clone = document.importNode(rank_bar_template.content, true);
+            rank_bar_template_clone.querySelector("div").id = id + "-bar";
+            document.getElementById(id + "-row").appendChild(rank_bar_template_clone);
+        });
+
+        // LABELS
+        // map.addLayer({
+        //     'id': 'polygon-label',
+        //     'type': 'symbol',
+        //     'source': 'polygons',
+        //     'layout': {
+        //         'text-field': ['get', 'name'], 'text-size': 14,
+        //         'text-allow-overlap': false, 'text-ignore-placement': false
+        //     },
+        //     'paint': { 'text-color': '#ffffff' }
+        // });
+
+        function updateFields(featureProperties) {
+            try {
+                let raw_value = 0
+                document.querySelectorAll('.rank-bar-block').forEach(el => el.classList.remove('selected'));
+
+                //display basic attributes
+                document.getElementById('feature_name_field').textContent = featureProperties['name']
+                document.getElementById('feature_id_field').textContent = featureProperties['id']
+                document.getElementById('feature_type_field').textContent = capitalize(featureProperties['type'])
+                document.getElementById('top-info-panel').style.backgroundImage = "url(./img/by_id/" + featureProperties['id'] + ".jpg)";
+
+                //display ranks 
+                for (let field of field_ids) {
+                    raw_value = Number(featureProperties[field + "_raw"])
+                    switch (field) {
+                        case 'seasonality':
+                            raw_value = raw_value.toFixed(3);
+                            break;
+                        case 'mpi':
+                            raw_value = Number(featureProperties[field + "_score"]).toFixed(2);
+                            break;
+                        case 'population':
+                            raw_value = number_format.format(raw_value);
+                            break;
+                        case 'poi':
+                        case 'am':
+                            raw_value = raw_value.toFixed(1);
+                    }
+
+                    document.getElementById('feature_' + field + '_field').textContent = raw_value;
+                    document.getElementById(field + '-bar').querySelector(`.block-${featureProperties[field + '_bin']}`).classList.add("selected");
+                    if (field != 'mpi') {
+                        radar_chart.data.datasets.forEach((dataset) => {
+                            dataset.data.push(featureProperties[field + '_bin']);
+                        });
+                    }
+                }
+                radar_chart.update();
+            } catch (error) {
+                console.error(error);
+            }
+        }
+
+
+        map.on('mousemove', 'polygon-fill', (e) => {
+            map.getCanvas().style.cursor = "crosshair";
+            document.getElementById('welcome-panel').style.display = 'none';
+            if (selectedFeatureId == null) {
+                const feature = map.queryRenderedFeatures(e.point, {
+                    layers: ['polygon-fill']
+                })[0];
+
+                radar_chart.data.datasets.forEach((dataset) => {
+                    dataset.data = [];
+                });
+
+                if (feature) {
+                    const featureProperties = feature['properties'];
+
+                    if (hoveredFeatureId !== null) {
+                        map.setFeatureState(
+                            { source: 'polygons', id: hoveredFeatureId },
+                            { hover: false }
+                        );
+                    }
+                    hoveredFeatureId = e.features[0].id;
+                    map.setFeatureState(
+                        { source: 'polygons', id: hoveredFeatureId },
+                        { hover: true }
+                    );
+
+                    updateFields(featureProperties);
+                }
+            }
+        });
+
+
+
+        map.on('mouseleave', 'polygon-fill', () => {
+            map.getCanvas().style.cursor = "";
+
+            if (selectedFeatureId == null) {
+                if (hoveredFeatureId !== null) {
+                    map.setFeatureState(
+                        { source: 'polygons', id: hoveredFeatureId },
+                        { hover: false }
+                    );
+                }
+                hoveredFeatureId = null;
+            }
+        });
+
+        map.on('click', (e) => {
+            const feature = map.queryRenderedFeatures(e.point, {
+                layers: ['polygon-fill']
+            })[0];
+
+
+            radar_chart.data.datasets.forEach((dataset) => {
+                dataset.data = [];
+            });
+
+            if (!feature) {
+                if (selectedFeatureId !== null) {
+                    map.setFeatureState({ source: 'polygons', id: selectedFeatureId }, { hover: false });
+                }
+                selectedFeatureId = null;
+                document.getElementById("compare-button").style.display = "none";
+            } else {
+                const featureProperties = feature['properties'];
+                if (selectedFeatureId !== null) {
+                    map.setFeatureState({ source: 'polygons', id: selectedFeatureId }, { hover: false });
+                }
+                selectedFeatureId = featureProperties['id'];
+                map.setFeatureState({ source: 'polygons', id: selectedFeatureId }, { hover: true });
+                document.getElementById("compare-button").style.display = "flex";
+
+                updateFields(featureProperties);
+
+                let bounds = new maplibregl.LngLatBounds();
+
+                function extendBounds(coords) {
+                    //handle multipolygons
+                    if (typeof coords[0] === 'number') {
+                        bounds.extend(coords);
+                    } else {
+                        coords.forEach(extendBounds);
+                    }
+                }
+                extendBounds(feature.geometry.coordinates);
+                //shift view slightly west, based on size of polygon
+                const feature_area_mod = 0.8 * Math.abs(bounds.getEast() - bounds.getWest())
+                bounds.extend([bounds.getEast() + feature_area_mod, bounds.getSouth()])
+
+                if (!bounds.isEmpty()) {
+                    map.fitBounds(bounds, {
+                        padding: 200,
+                        maxZoom: 16
+                    });
+                }
+            }
+        });
+
+        //click to focus mapmode
+        for (let field of field_ids) {
+            document.getElementById(field + "-row").addEventListener("click", function () { set_viewing_mode(field) }, false);
+        }
+        // document.getElementById("reset-mode").addEventListener("click", function () { set_viewing_mode("mpi") }, false);
+        document.getElementById("read-more-x").addEventListener("click", function () { document.getElementById("read-more-panel").style.display = 'none' }, false);
+        document.getElementById("compare-button").addEventListener("click", toggle_compare_mode, false);
+
+    });
+
+    //handle changes to view mode
+    function set_viewing_mode(mode) {
+        document.querySelectorAll('.metric').forEach(el => {
+            el.style.border = "2px solid transparent";
+            el.style.backgroundColor = "";
+        });
+
+        map.setGlobalStateProperty('mode', mode);
+
+        document.getElementById(mode + '-row').style.border = "2px solid black";
+        document.getElementById(mode + '-row').style.backgroundColor = "rgba(45, 135, 84, 0.3)";
+
+        map.setPaintProperty('polygon-fill', 'fill-color',
+            [
+                'step',
+                ['get', mode + '_bin'],
+                '#a50026', 1, '#a50026', 2, '#da372a', 3, '#f67b4a', 4, '#fdbf6f', 5, '#feeea2', 6, '#eaf6a2', 7, '#b7e075', 8, '#74c365', 9, '#229c52', 10, '#006837'
+            ]
+        );
+        //document.getElementById('mode-label').textContent = id_to_full(mode);
+        return;
+    }
+
+    function id_to_full(metric_string) {
+        switch (metric_string) {
+            case "poi":
+                return "Points of Interest"
+            case "am":
+                return "Amenities"
+            case "mpi":
+                return "Overall"
+            default:
+                return capitalize(metric_string)
+        }
+    }
+
+
+</script>
+
+</html>
+
+<!--
+#a50026
+#da372a
+#f67b4a
+#fdbf6f
+#feeea2
+#eaf6a2
+#b7e075
+#74c365
+#229c52
+#006837
+-->
