@@ -1,13 +1,10 @@
 <!-- 
--download data
--display poi/am data *
--dropdowns !
--read more page !
+-markers for poi/am data
+-read more page
 ---content
 -clean up reused code *
--radar charts in compare mode
--prettier read more and compare buttons
--remainder of header images
+-fix green on green in compare mode
+-migrate to uni servers
 -->
 
 <!DOCTYPE html>
@@ -22,312 +19,8 @@
     <meta charset='utf-8'>
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <link rel='stylesheet' href='https://unpkg.com/maplibre-gl@6.17.0/dist/maplibre-gl.css' />
+    <link rel="stylesheet" href="./style.css">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-
-    <style>
-        * {
-            /* border: 1px solid red; */
-            margin: 0;
-            padding: 0;
-        }
-
-
-        html,
-        body,
-        #map {
-            height: 100%;
-            overflow-x: hidden;
-            overflow-y: hidden;
-        }
-
-        .rank-bar {
-            text-align: center;
-            display: flex;
-            flex-wrap: nowrap;
-            justify-content: center;
-            align-items: center;
-        }
-
-        .rank-bar-block {
-            float: left;
-            width: 1.7vh;
-            height: 1.7vh;
-            font-size: 1.6vh;
-            border: 0.2vw solid white;
-            text-align: center;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
-
-        .selected {
-            border: 0.2vw solid black;
-            color: black !important;
-        }
-
-        .block-10.selected {
-            color: white !important;
-        }
-
-        .block-1.selected {
-            color: white !important;
-        }
-
-        .tall-panel {
-            position: absolute;
-            top: 2.5%;
-            overflow: hidden;
-            border-radius: 15px;
-            border: 2px solid #144228;
-            background: rgba(255, 255, 255, 0.8);
-        }
-
-        #info-panel {
-            right: 0.5%;
-            transition: width 0.5s;
-            height: 95%;
-            width: 33%;
-        }
-
-        #compare-panel {
-            right: 22%;
-            width: 20%;
-            height: auto;
-            font-size: 1.6vh;
-            opacity: 0;
-            transition: opacity 1s;
-            padding-bottom: 1vh;
-        }
-
-        #info-panel.compare {
-            width: 20%;
-            font-size: 1.6vh;
-            border: 5px solid black;
-        }
-
-
-        /* #mode-panel {
-            position: absolute;
-            right: 45%;
-            bottom: 0.5%;
-            width: 10%;
-            height: 5%;
-            overflow: hidden;
-            background: rgba(255, 255, 255, 0.8);
-            border-radius: 15px;
-            text-align: center;
-            display: flex;
-            justify-content: space-evenly;
-            align-items: center;
-            cursor: default;
-            border: 2px solid #144228;
-        } */
-
-        /* #reset-mode {
-            display: none;
-            cursor: pointer;
-        } */
-
-        .top-info-panel {
-            position: relative;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            text-align: center;
-            width: 100%;
-            height: 13vh;
-            background-position: center;
-            text-shadow: 0.1vh 0.1vh white, -0.1vh -0.1vh white, -0.1vh 0.1vh white, 0.1vh -0.1vh white;
-            background-size: cover;
-            background-repeat: no-repeat;
-            padding: 0 2% 0 2%;
-            box-sizing: border-box;
-        }
-
-        .top-info-panel>div {
-            display: flex;
-            gap: 0.3vw;
-        }
-
-        .middle-info-panel {
-            height: 50%;
-            display: flex;
-            flex-direction: column;
-            overflow: hidden;
-            justify-content: space-between;
-            align-items: center;
-            padding: 0.5vh 0.5vh 0 0.5vh;
-        }
-
-        .metric {
-            width: 95%;
-            display: flex;
-            cursor: pointer;
-            border-radius: 10px;
-            justify-content: space-between;
-            align-items: center;
-            padding: 0.5vh;
-            z-index: 2;
-            border: 2px solid transparent;
-        }
-
-        .metric-label {
-            display: flex;
-            align-items: center;
-            text-wrap: nowrap;
-        }
-
-        .metric-label>svg {
-            margin: 0.5vh;
-            width: 3vh;
-        }
-
-        .metric:not(.selected):hover {
-            background-color: rgba(200, 200, 200, 0.5);
-        }
-
-        .small-bin-indicator {
-            position: absolute;
-            right: 5%;
-            display: flex;
-            flex-direction: row;
-            align-items: center;
-            gap: 0.5vh;
-            visibility: hidden;
-        }
-
-        .small-bin-indicator .rank-bar-block {
-            border-color: black;
-        }
-
-        .bottom-info-panel {
-            width: 100%;
-            height: 37%;
-            display: flex;
-            flex-direction: row;
-        }
-
-        .bottom-right {
-            display: flex;
-            align-items: center;
-            justify-content: flex-start;
-            flex-direction: column;
-            gap: 1vh;
-            flex: 1;
-        }
-
-        .button {
-            border: 1px solid black;
-            width: 90%;
-            border-radius: 10px;
-            align-items: center;
-            justify-content: center;
-            gap: 0.5vw;
-            background-color: white;
-            cursor: pointer;
-        }
-
-        .button:hover {
-            background-color: rgb(200, 200, 200);
-        }
-
-        .mpi-row {
-            border: 2px solid black;
-        }
-
-        #compare-button {
-            height: 30%;
-            display: none;
-            font-size: 2.5vh;
-            font-weight: bold;
-        }
-
-        #read-more-button {
-            height: 15%;
-            display: flex;
-        }
-
-        .feature-name-field {
-            text-wrap: wrap;
-        }
-
-        #read-more-panel {
-            position: absolute;
-            top: 5%;
-            left: 5%;
-            width: 90%;
-            height: 90%;
-            background-color: white;
-            z-index: 4;
-            border-radius: 15px;
-            border: 2px solid #144228;
-            overflow-y: hidden;
-            display: none;
-        }
-
-        #read-more-panel>iframe {
-            width: 100%;
-            height: 100%;
-        }
-
-        #read-more-top-bar {
-            width: 100%;
-            background-color: red;
-            height: 6%;
-            display: flex;
-            flex-direction: row-reverse;
-        }
-
-        #read-more-top-bar>* {
-            width: 3.5vh;
-            height: 3.5vh;
-            border: 1px solid blue;
-            margin: 1vh;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            cursor: pointer;
-        }
-
-        #welcome-panel {
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background-color: white;
-            z-index: 3;
-        }
-
-        #chart-container-main {
-            position: relative;
-        }
-
-        #chart-container-compare {
-            position: relative;
-        }
-
-        #compare-x {
-            width: 3vh;
-            height: 3vh;
-            background: rgba(255, 255, 255, 0.8);
-            border-radius: 15px;
-            margin: 1vh;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            position: absolute;
-            right: 0;
-            top: 0;
-            z-index: 3;
-            cursor: pointer;
-        }
-
-        .difference-indicator {
-            display: none;
-        }
-    </style>
 </head>
 
 <!-- 
@@ -380,87 +73,89 @@ terrain
                 0
             </div>
             <b class="difference-indicator" style="width: 1.7vh;">
-                0
+                =
             </b>
         </div>
     </template>
 
     <template id="tall-panel-template">
-        <div class="top-info-panel">
+        <div class="top-info-panel serif">
             <h2 class="feature-name-field">Name</h2>
             <div>
-                <h3>#<span class="feature-id-field">fID</span></h3>
+                <h3>#<span class="feature-overall-rank-field">Rank</span></h3>
                 <h3>·</h3>
                 <h3><span class="feature-type-field">type</span></h3>
+                <h3>·</h3>
+                <h3>ID: <span class="feature-id-field">fID</span></h3>
             </div>
         </div>
 
         <div class="middle-info-panel">
-            <div class="metric mpi-row">
+            <div class="metric mpi-row neumorphic-button">
                 <div class="metric-label">
                     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><!-- Icon from Material Symbols by Google - https://github.com/google/material-design-icons/blob/master/LICENSE -->
                         <path fill="currentColor" d="m8 18l4-3.05L16 18l-1.5-4.95l4-2.85h-4.9L12 5l-1.6 5.2H5.5l4 2.85zm4 4q-2.075 0-3.9-.788t-3.175-2.137T2.788 15.9T2 12t.788-3.9t2.137-3.175T8.1 2.788T12 2t3.9.788t3.175 2.137T21.213 8.1T22 12t-.788 3.9t-2.137 3.175t-3.175 2.138T12 22" />
                     </svg>
                     <div>
-                        <b>Access to Culture:&nbsp;</b>
-                        <span class="feature-mpi-field">0</span>
-                        <span class="mpi-diff difference-indicator">-100</span>
+                        <b class="serif">Access to Culture:&nbsp;</b>
+                        <span class="feature-mpi-field value-field">0</span>
+                        <span class="mpi-diff difference-indicator">=</span>
                     </div>
                 </div>
             </div>
-            <div class="metric poi-row">
+            <div class="metric poi-row neumorphic-button">
                 <div class="metric-label">
                     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 15 15"><!-- Icon from Pinhead Map Icons by Quincy Morgan - https://creativecommons.org/publicdomain/zero/1.0/ -->
                         <path fill="currentColor" d="M10.12 8.74c.21.62.22 1.23.04 1.83c-.02.09-.04.19-.08.27l-.19.38c-.07.17-.1.29-.1.53l.02.37l-.01.11v.27H5.25l-.01-.15V11.3c.01-.35.06-.69.08-1.03c0-.1.06-.13.13-.13h.05c.6.01 1.21-.01 1.8-.13c.88-.18 1.69-.51 2.42-.99l.27-.19c.04-.03.07-.05.13-.09M7.96 0c.3.09.6.18.86.37c.39.31.61.68.6 1.17c0 .66.1 1.48-.08 1.8l-.26.12c-.12.05-.23.08-.38.08v.48l2.26.33v1.81h-.77l-.12.5c-.04.16-.07.32-.08.48c-.03.37-.24.6-.52.82C8.6 8.61 7.62 9 6.53 9.11c-.3.03-.6.01-.93.01l.14-.36c.02-.06.05-.12.08-.18c.12-.22.19-.44.19-.68L6 7.75c-.01-.16 0-.32 0-.5H4.46c.02-.58-.01-1.14.07-1.7c.09-.62.52-1.04 1.14-1.27c.21-.08.43-.16.65-.23c.1-.04.14-.09.15-.2c.04-.41-.05-.77-.32-1.08A.6.6 0 0 1 6 2.38v-.1c.02-.31-.02-.63.03-.93C6.18.64 6.64.21 7.38.03L7.47 0zM4 15v-1.5h7V15z" />
                     </svg>
                     <div>
-                        <b>Points of Interest:&nbsp;</b>
-                        <span class="feature-poi-field">0</span>
+                        <b class="serif">Points of Interest:&nbsp;</b>
+                        <span class="feature-poi-field value-field">0</span>
                         /km<sup>2</sup>
-                        <span class="poi-diff difference-indicator">-100</span>
+                        <span class="poi-diff difference-indicator">=</span>
                     </div>
 
                 </div>
             </div>
-            <div class="metric am-row">
+            <div class="metric am-row neumorphic-button">
                 <div class="metric-label">
                     <svg xmlns="http://www.w3.org/2000/svg"
                         viewBox="0 0 24 24"><!-- Icon from IconOven by Appic Marketing - MIT --><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"> <path d="M5.25 4.75v8m13.5-8v8m-15-6.5h16.5m-16.5 3.5h16.5" /> <rect width="18.5" height="3" x="2.75" y="12.75" rx="1.5" /> <path d="M5.25 15.75v5.5m13.5-5.5v5.5" /> </g></svg>
                     <div>
-                        <b>Amenities:&nbsp;</b>
-                        <span class="feature-am-field">0</span>
+                        <b class="serif">Amenities:&nbsp;</b>
+                        <span class="feature-am-field value-field">0</span>
                         /km<sup>2</sup>
-                        <span class="am-diff difference-indicator">-100</span>
+                        <span class="am-diff difference-indicator">=</span>
                     </div>
                 </div>
             </div>
-            <div class="metric seasonality-row">
+            <div class="metric seasonality-row neumorphic-button">
                 <div class="metric-label">
                     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><!-- Icon from Griddy Icons by Zuzana Benova - https://github.com/griddy-icons/griddy-icons/blob/main/LICENSE -->
                         <path fill="currentColor" d="M17.5 7.525V7.5C17.5 4.465 15.035 2 12 2C9.7 2 7.68 3.415 6.875 5.515C4.23 5.28 2 7.395 2 10c0 1.635.87 3.11 2.265 3.905A4.253 4.253 0 0 0 8.5 18.5h2.75v2H10V22h4v-1.5h-1.25V13H16v-1.5h-3.25V8h-1.5v4.69l-2.47-2.47l-1.06 1.06l3.53 3.53V17H8.5a2.755 2.755 0 0 1-2.75-2.75c0-.2.025-.4.07-.61l.14-.62l-.59-.24A2.985 2.985 0 0 1 3.5 10c0-1.885 1.735-3.395 3.715-2.91l.73.18l.18-.725a3.986 3.986 0 0 1 3.88-3.04c2.205 0 4 1.795 4 4v1.5h1c1.93 0 3.5 1.57 3.5 3.5s-1.57 3.5-3.5 3.5h-3v1.5h3c2.755 0 5-2.245 5-5a5.003 5.003 0 0 0-4.5-4.975z" />
                     </svg>
                     <div>
-                        <b>Seasonality:&nbsp;</b>
-                        <span class="feature-seasonality-field">0</span>
+                        <b class="serif">Seasonality:&nbsp;</b>
+                        <span class="feature-seasonality-field value-field">0</span>
                         &nbsp;ΔNDVI
-                        <span class="seasonality-diff difference-indicator">-100</span>
+                        <span class="seasonality-diff difference-indicator">=</span>
                     </div>
                 </div>
             </div>
-            <div class="metric transit-row">
+            <div class="metric transit-row neumorphic-button">
                 <div class="metric-label">
                     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><!-- Icon from Griddy Icons by Zuzana Benova - https://github.com/griddy-icons/griddy-icons/blob/main/LICENSE -->
                         <path fill="currentColor" fill-rule="evenodd" d="M17.25 2H6.75A2.755 2.755 0 0 0 4 4.75v14.5c0 .69.56 1.25 1.25 1.25H6.5V22H8v-1.5h8V22h1.5v-1.5h1.25c.69 0 1.25-.56 1.25-1.25V4.75A2.755 2.755 0 0 0 17.25 2M6.75 3.5h10.5c.69 0 1.25.56 1.25 1.25v.75h-13v-.75c0-.69.56-1.25 1.25-1.25M5.5 7h13v6.5h-13zm0 12v-4h13v4zM8 18a1 1 0 1 0 0-2a1 1 0 0 0 0 2m9-1a1 1 0 1 1-2 0a1 1 0 0 1 2 0m5.5-7H21v3h1.5zm-21 0H3v3H1.5z" clip-rule="evenodd" />
                     </svg>
                     <div>
-                        <b>Transit:&nbsp;</b>
-                        <span class="feature-transit-field">0</span>
+                        <b class="serif">Transit:&nbsp;</b>
+                        <span class="feature-transit-field value-field">0</span>
                         Stops
-                        <span class="transit-diff difference-indicator">-100</span>
+                        <span class="transit-diff difference-indicator">=</span>
                     </div>
                 </div>
             </div>
-            <div class="metric population-row">
+            <div class="metric population-row neumorphic-button">
                 <div class="metric-label">
                     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 15 16"><!-- Icon from FormKit Icons by FormKit, Inc - https://github.com/formkit/formkit/blob/master/packages/icons/LICENSE -->
                         <path fill="currentColor"
@@ -469,13 +164,13 @@ terrain
                             d="M13.5 11c-.28 0-.5-.22-.5-.5s.22-.5.5-.5s.5-.22.5-.5A2.5 2.5 0 0 0 11.5 7h-1c-.28 0-.5-.22-.5-.5s.22-.5.5-.5c.83 0 1.5-.67 1.5-1.5S11.33 3 10.5 3c-.28 0-.5-.22-.5-.5s.22-.5.5-.5A2.5 2.5 0 0 1 13 4.5c0 .62-.22 1.18-.6 1.62c1.49.4 2.6 1.76 2.6 3.38c0 .83-.67 1.5-1.5 1.5m-12 0C.67 11 0 10.33 0 9.5c0-1.62 1.1-2.98 2.6-3.38c-.37-.44-.6-1-.6-1.62A2.5 2.5 0 0 1 4.5 2c.28 0 .5.22.5.5s-.22.5-.5.5C3.67 3 3 3.67 3 4.5S3.67 6 4.5 6c.28 0 .5.22.5.5s-.22.5-.5.5h-1A2.5 2.5 0 0 0 1 9.5c0 .28.22.5.5.5s.5.22.5.5s-.22.5-.5.5m9 3h-6c-.83 0-1.5-.67-1.5-1.5v-1C3 9.57 4.57 8 6.5 8h2c1.93 0 3.5 1.57 3.5 3.5v1c0 .83-.67 1.5-1.5 1.5m-4-5A2.5 2.5 0 0 0 4 11.5v1c0 .28.22.5.5.5h6c.28 0 .5-.22.5-.5v-1A2.5 2.5 0 0 0 8.5 9z" />
                     </svg>
                     <div>
-                        <b>Nearby Population:&nbsp;</b>
-                        <span class="feature-population-field">0</span>
-                        <span class="population-diff difference-indicator">-100</span>
+                        <b class="serif">Nearby Population:&nbsp;</b>
+                        <span class="feature-population-field value-field">0</span>
+                        <span class="population-diff difference-indicator">=</span>
                     </div>
                 </div>
             </div>
-            <div class="metric price-row">
+            <div class="metric price-row neumorphic-button">
                 <div class="metric-label">
                     <svg xmlns="http://www.w3.org/2000/svg"
                         viewBox="0 0 24 24"><!-- Icon from TDesign Icons by TDesign - https://github.com/Tencent/tdesign-icons/blob/main/LICENSE -->
@@ -483,39 +178,42 @@ terrain
                         <g fill="none">
                             <use href="#SVGS9q3IkIf" /><path d="M12 13.5a2.5 2.5 0 1 1 0 5a2.5 2.5 0 0 1 0-5m5.136-7.209L19 5.67l1.824 5.333H3.002L3 11.004L14.146 2.1z" /><path stroke="currentColor" stroke-linecap="square" stroke-width="2" d="M21 11.003h-.176L19.001 5.67L3.354 11.003L3 11m-.5.004H3L14.146 2.1l2.817 3.95" /><g stroke="currentColor" stroke-linecap="square" stroke-width="2"><path d="M14.5 16a2.5 2.5 0 1 1-5 0a2.5 2.5 0 0 1 5 0Z" /><use href="#SVGS9q3IkIf" /> <path d="M2.5 11h2a2 2 0 0 1-2 2zm19 0h-2a2 2 0 0 0 2 2zm-19 10h2.002A2 2 0 0 0 2.5 18.998zm19 0h-2a2 2 0 0 1 2-2z" /></g></g></svg>
                     <div>
-                        <b>Price: &nbsp;</b>
-                        £<span class="feature-price-field">0</span>
-                        <span class="price-diff difference-indicator">-100</span>
+                        <b class="serif">Price: &nbsp;</b>
+                        £<span class="feature-price-field value-field">0</span>
+                        <span class="price-diff difference-indicator">=</span>
                     </div>
                 </div>
             </div>
-            <div class="metric terrain-row">
+            <div class="metric terrain-row neumorphic-button">
                 <div class="metric-label">
                     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><!-- Icon from Carbon by IBM - Apache 2.0 -->
                         <path fill="currentColor"
                             d="M24 17h-6a1 1 0 0 1-1-1V4a2.003 2.003 0 0 0-2-2H5a2.003 2.003 0 0 0-2 2v24a2.003 2.003 0 0 0 2 2h22a2.003 2.003 0 0 0 2-2v-6a5.006 5.006 0 0 0-5-5m3 5v2h-4v-5h1a3.003 3.003 0 0 1 3 3M15 4v2h-4v2h4v2h-4v2h4v2h-4v2h4a3.003 3.003 0 0 0 3 3h3v5h-6.838l-3-1H5V4Zm10 24v-1h-2v1h-2v-1h-2v1h-2v-1h-2v1h-2v-1h-2v1H5v-3h5.838l3 1H27v2Z" />
                     </svg>
                     <div>
-                        <b>Terrain:&nbsp;</b>
-                        <span class="feature-terrain-field">0</span>
-                        <span class="terrain-diff difference-indicator">-100</span>
+                        <b class="serif">Terrain:&nbsp;</b>
+                        <span class="feature-terrain-field value-field">0</span>
+                        <span class="terrain-diff difference-indicator">=</span>
                     </div>
                 </div>
             </div>
         </div>
     </template>
 
-    <div id="read-more-panel">
+
+    <div id="read-more-panel" class="neumorphic">
         <div id="read-more-top-bar">
-            <div id="read-more-x">
+            <div id="read-more-x" class="neumorphic-button">
                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><!-- Icon from coolicons by Kryston Schwarze - https://github.com/krystonschwarze/coolicons/blob/main/LICENSE -->
                     <path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"
                         stroke-width="2" d="m6 6l12 12m0-12L6 18" />
                 </svg>
             </div>
         </div>
-        <iframe src="./read_more.html"></iframe>
+        <iframe src="./read_more.html" frameBorder="0"></iframe>
     </div>
+
+
 
     <div id="map"></div>
     <!-- <div id="mode-panel">
@@ -524,8 +222,8 @@ terrain
     </div> -->
 
 
-    <div id="compare-panel" class="tall-panel">
-        <div id="compare-x">
+    <div id="compare-panel" class="tall-panel neumorphic">
+        <div id="compare-x" class="neumorphic-button">
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><!-- Icon from coolicons by Kryston Schwarze - https://github.com/krystonschwarze/coolicons/blob/main/LICENSE -->
                     <path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"
                         stroke-width="2" d="m6 6l12 12m0-12L6 18" />
@@ -534,9 +232,10 @@ terrain
         <span id="compare-panel-slot"></span>
     </div>
 
-    <div id="info-panel" class="tall-panel">
+    <div id="info-panel" class="tall-panel neumorphic">
         <div id="welcome-panel">
-            Welcome to CAI!
+            <span>Welcome to CAI!</span>
+            <span>Hover or click on a feature to begin exploring the data.</span>
         </div>
         <span id="info-panel-slot"></span>
         <div class="bottom-info-panel">
@@ -544,25 +243,61 @@ terrain
                 <canvas id="radar-chart-main"></canvas>
             </div>
             <div class="bottom-right">
-                <div id="compare-button" class="button">
+                <div id="compare-button" class="neumorphic-button">
                     <p>Compare</p>
                     <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32"
                         viewBox="0 0 24 24"><!-- Icon from Unicons by Iconscout - https://github.com/Iconscout/unicons/blob/master/LICENSE --><path fill="currentColor" d="M21 20H4v-.54l5-5l3.8 3.8a1 1 0 0 0 1.41 0l7.5-7.5a1 1 0 0 0 0-1.42a1 1 0 0 0-1.41 0l-6.8 6.8l-3.79-3.8a1 1 0 0 0-1.41 0L4 16.63v-5.17l5-5l2.8 2.8a1 1 0 0 0 1.41 0L18 4.47l2.19 2.19a1 1 0 0 0 1.41-1.42l-2.91-2.89a1 1 0 0 0-1.41 0l-4.8 4.8l-2.79-2.8a1 1 0 0 0-1.41 0L4 8.63V3a1 1 0 0 0-2 0v18a1 1 0 0 0 1 1h18a1 1 0 0 0 0-2"/></svg>
                 </div>
-                <div id="read-more-button" class="button">
-                    <p>Read More</p>
+                <div id="read-more-button" class="neumorphic-button">
+                    <p>More Info</p>
                     <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32"
                         viewBox="0 0 24 24"><!-- Icon from Akar Icons by Arturo Wibawa - https://github.com/artcoholic/akar-icons/blob/master/LICENSE --><g fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><path stroke-linecap="round" d="M12 7h.01"/><path stroke-linecap="round" stroke-linejoin="round" d="M10 11h2v5m-2 0h4"/></g></svg>
+                </div>
+                <div id="download-button" class="neumorphic-button">
+                    <div id="download-panel" class="neumorphic">
+                        <div id="download-x" class="neumorphic-button">
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><!-- Icon from coolicons by Kryston Schwarze - https://github.com/krystonschwarze/coolicons/blob/main/LICENSE -->
+                            <path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"
+                                stroke-width="2" d="m6 6l12 12m0-12L6 18" />
+                            </svg>
+                        </div>
+                        <form>
+                            <div style="margin-bottom: 1rem;">
+                                <label for="select_data"
+                                    style="font-size: 1em; font-weight: bold; text-align: center;">Select Data to
+                                    Download</label><br>
+                                <label><input type="checkbox" name="select_data" value="greenspaces">
+                                    Greenspaces</label><br>
+                                <label><input type="checkbox" name="select_data" value="points_of_interest"> Points of
+                                    Interest</label><br>
+                                <label><input type="checkbox" name="select_data" value="amenities">
+                                    Amenities</label><br>
+                            </div>
+                        </form>
+                        <div id="download-submit-button" class="neumorphic-button">
+                            Download
+                        </div>
+
+                    </div>
+                    <div id="download-label">
+                        <p>Download<br>Data</p>
+                        <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32"
+                            viewBox="0 0 24 24"><!-- Icon from Lucide by Lucide Contributors - https://github.com/lucide-icons/lucide/blob/main/LICENSE --><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"><path d="M12 15V3m9 12v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10l5 5l5-5"/></g></svg>
+                    </div>
                 </div>
             </div>
         </div>
     </div>
+
+    <div id="page-blocker"></div>
 
 </body>
 <script type="module">
     import * as maplibregl from 'https://unpkg.com/maplibre-gl@6.17.0/dist/maplibre-gl.mjs';
 
     var compare_mode = false;
+    var compare_button_shown = false;
+    var downloads_open = false;
 
     let hoveredFeatureId = null;
     let selectedFeatureId = null;
@@ -650,35 +385,30 @@ terrain
         }
     }
 
-    function toggle_compare_mode() {
-        if (compare_mode) {
-            compare_mode = false;
-            document.getElementById("info-panel").classList.remove('compare');
-            document.getElementById("info-panel").querySelector('.bottom-right').style.display = 'flex';
-            document.getElementById("compare-panel").style.opacity = 0;
-            document.getElementById("compare-panel").style.display = 'none';
-            document.querySelectorAll('.rank-bar').forEach(el => { el.style.visibility = 'visible'; });
-            document.querySelectorAll('.small-bin-indicator').forEach(el => { el.style.visibility = 'hidden'; });
-            document.querySelectorAll('.difference-indicator').forEach(el => { el.style.display = 'none'; });
+    function downloadFunc(url) {
+        var anchor = document.createElement('a');
+        anchor.setAttribute('href', url);
+        anchor.setAttribute('download', '');
+        document.body.appendChild(anchor);
+        anchor.click();
+        anchor.parentNode.removeChild(anchor);
+    }
 
-            if (selectedComparisonId !== null) {
-                map.setFeatureState({ source: 'polygons', id: selectedComparisonId }, { hover: false });
-                map.setFeatureState({ source: 'polygons', id: selectedComparisonId }, { selected_main: false });
-            }
-            selectedComparisonId = null;
+    function getDownloads() {
+        let checked = document.querySelectorAll('input[type=checkbox]:checked'),
+            checked_items = Array.from(checked).map(
+                checkbox => checkbox.value.trim()
+            );
+        if (checked_items.length == 0) {
+            alert("Select at least one item to download.");
         } else {
-            compare_mode = true;
-            document.getElementById("info-panel").classList.add('compare');
-            document.getElementById("info-panel").querySelector('.bottom-right').style.display = 'flex';
-            document.getElementById("compare-panel").style.display = 'block';
-            document.getElementById("compare-panel").style.opacity = 1;
-            document.querySelectorAll('.rank-bar').forEach(el => { el.style.visibility = 'hidden'; });
-            document.querySelectorAll('.small-bin-indicator').forEach(el => { el.style.visibility = 'visible'; });
-            document.querySelectorAll('.difference-indicator').forEach(el => { el.style.display = 'flex'; });
-
+            console.log(checked_items);
         }
+        checked_items.forEach(element => {
+            downloadFunc('./' + element + '.geojson');
+        });
 
-        console.log("compare mode: " + compare_mode)
+
     }
 
     const map = new maplibregl.Map({
@@ -687,18 +417,33 @@ terrain
         style: {
             'version': 8,
             'sources': {
-                'satellite': {
+                'basemap': {
                     'tiles': ['https://basemaps.cartocdn.com/rastertiles/voyager_nolabels/{z}/{x}/{y}.png?key=cb1_5f9u_1_5a4724b5cfa5da543deeb4cc'],
                     'type': 'raster'
-                },
+                }, 'hillshadeSource': {
+                    'type': 'raster-dem',
+                    'url': 'https://tiles.mapterhorn.com/tilejson.json'
+                }, 'terrainSource': {
+                    'type': 'raster-dem',
+                    'url': 'https://tiles.mapterhorn.com/tilejson.json'
+                }
             },
             'layers': [
                 {
-                    'id': 'Satellite',
+                    'id': 'Basemap',
                     'type': 'raster',
-                    'source': 'satellite',
+                    'source': 'basemap',
                 },
+                {
+                    'id': 'Hillshade',
+                    'type': 'hillshade',
+                    'source': 'hillshadeSource',
+                }
             ],
+            'terrain': {
+                'source': 'terrainSource',
+                'exaggeration': 2
+            },
         },
         center: [-3.15, 55.93],
         zoom: 11.5, //11.5
@@ -707,11 +452,14 @@ terrain
             [-2.8, 56.07]  // Northeast coordinates
         ]
     });
+    let image_data = map.loadImage("./img/by_id/3.jpg")
+
+    map.addImage("test_svg", image_data);
+
 
 
 
     const ctx = document.getElementById('radar-chart-main');
-    const ctx_compare = document.getElementById('radar-chart-compare');
 
     const data = {
         labels: [
@@ -732,7 +480,16 @@ terrain
             pointBorderColor: '#fff',
             pointHoverBackgroundColor: '#fff',
             pointHoverBorderColor: 'rgb(45, 135, 84)'
-        },
+        }, {
+            data: [],
+            fill: true,
+            backgroundColor: 'rgba(246, 123, 74, 0.4)',
+            borderColor: 'rgb(246, 123, 74)',
+            pointBackgroundColor: 'rgb(246, 123, 74)',
+            pointBorderColor: '#fff',
+            pointHoverBackgroundColor: '#fff',
+            pointHoverBorderColor: 'rgb(246, 123, 74)'
+        }
         ]
     };
 
@@ -765,55 +522,119 @@ terrain
         },
     });
 
-    const radar_chart_compare = new Chart(ctx_compare, {
-        type: 'radar',
-        data: data,
-        options: {
-            elements: {
-                line: {
-                    borderWidth: 5
-                }
-            },
-            plugins: {
-                legend: {
-                    display: false
-                }
-            },
-            scales: {
-                r: {
-                    max: 10,
-                    min: 0,
-                    ticks: {
-                        stepSize: 1
-                    }
-                }
-            },
-            animation: {
-                duration: 500,
-            },
-        },
-    });
+    function toggle_compare_mode() {
+        if (compare_mode) {
+            compare_mode = false;
+            document.getElementById("info-panel").classList.remove('compare');
+            document.getElementById("info-panel").querySelector('.bottom-right').style.display = 'flex';
+            document.getElementById("compare-panel").style.opacity = 0;
+            document.getElementById("compare-panel").style.display = 'none';
+            document.querySelectorAll('.rank-bar').forEach(el => { el.style.visibility = 'visible'; });
+            document.querySelectorAll('.small-bin-indicator').forEach(el => { el.style.visibility = 'hidden'; });
+            document.querySelectorAll('.difference-indicator').forEach(el => { el.style.display = 'none'; });
+            if (selectedComparisonId !== null) {
+                map.setFeatureState({ source: 'polygons', id: selectedComparisonId }, { hover: false });
+                map.setFeatureState({ source: 'polygons', id: selectedComparisonId }, { selected_compare: false });
+            }
+            selectedComparisonId = null;
+            radar_chart.data.datasets[1].data = [];
+            radar_chart.update();
+            map.setPaintProperty('polygon-outline', 'line-color',
+                [
+                    'case',
+                    ['boolean', ['feature-state', 'selected_main'], false],
+                    "#006837",
+                    ['boolean', ['feature-state', 'selected_compare'], false],
+                    "#f67b4a",
+                    ['boolean', ['feature-state', 'hover'], false],
+                    "#229c52",
+                    "#000000"
+                ]
+            );
+        } else {
+            compare_mode = true;
+            document.getElementById("info-panel").classList.add('compare');
+            document.getElementById("info-panel").querySelector('.bottom-right').style.display = 'none';
+            document.getElementById("compare-panel").style.display = 'block';
+            document.getElementById("compare-panel").style.opacity = 1;
+            document.querySelectorAll('.rank-bar').forEach(el => { el.style.visibility = 'hidden'; });
+            document.querySelectorAll('.small-bin-indicator').forEach(el => { el.style.visibility = 'visible'; });
+            document.querySelectorAll('.difference-indicator').forEach(el => { el.style.display = 'flex'; });
+            map.setPaintProperty('polygon-outline', 'line-color',
+                [
+                    'case',
+                    ['boolean', ['feature-state', 'selected_main'], false],
+                    "#006837",
+                    ['boolean', ['feature-state', 'selected_compare'], false],
+                    "#f67b4a",
+                    ['boolean', ['feature-state', 'hover'], false],
+                    "#fdbf6f",
+                    "#000000"
+                ]
+            );
+        }
+        console.log("compare mode: " + compare_mode)
+    }
+
+    function toggle_downloads() {
+        if (downloads_open) {
+            downloads_open = false;
+            document.getElementById("download-button").classList.add("neumorphic-button");
+            document.getElementById("download-panel").style.display = 'none';
+            document.getElementById("download-label").style.display = 'flex';
+            document.getElementById("download-button").style.height = '30%';
+            document.getElementById("download-button").style.marginTop = '0';
+            document.getElementById("read-more-button").style.display = 'flex';
+            if (compare_button_shown) {
+                document.getElementById("compare-button").style.display = 'flex';
+            }
+        } else {
+            downloads_open = true;
+            document.getElementById("download-button").classList.remove("neumorphic-button");
+            document.getElementById("download-panel").style.display = 'flex';
+            document.getElementById("download-label").style.display = 'none';
+            document.getElementById("download-button").style.height = '80%';
+            document.getElementById("download-button").style.marginTop = '1vh';
+            document.getElementById("read-more-button").style.display = 'none';
+            document.getElementById("compare-button").style.display = 'none';
+        }
+    }
+
+
 
     //build map
     map.on('load', () => {
         map.setGlobalStateProperty('mode', 'mpi');
-        document.getElementById('info-panel').querySelector('.mpi-row').style.backgroundColor = 'rgba(45, 135, 84, 0.3)';
-        document.getElementById('compare-panel').querySelector('.mpi-row').style.backgroundColor = 'rgba(45, 135, 84, 0.3)';
+        //selected 
+        document.getElementById('info-panel').querySelector('.mpi-row').style.border = "2px solid black";
+        document.getElementById('info-panel').querySelector('.mpi-row').style.backgroundColor = "#2ec27e";
+        document.getElementById('info-panel').querySelector('.mpi-row').style.backgroundImage = "linear-gradient(135deg, #43d793 0%, #19ad69 100%)";
+
+        document.getElementById('compare-panel').querySelector('.mpi-row').style.border = "2px solid black";
+        document.getElementById('compare-panel').querySelector('.mpi-row').style.backgroundColor = "#2ec27e";
+        document.getElementById('compare-panel').querySelector('.mpi-row').style.backgroundImage = "linear-gradient(135deg, #43d793 0%, #19ad69 100%)";
+
+        //unselected 
+        // document.getElementById('info-panel').querySelector('.mpi-row').style.backgroundColor = " #e5f2e8";
+        // document.getElementById('info-panel').querySelector('.mpi-row').style.backgroundImage = "linear-gradient(135deg, #fafffd 0%, #d0ddd3 100%)";
+        // document.getElementById('compare-panel').querySelector('.mpi-row').style.backgroundColor = "#e5f2e8";
+        // document.getElementById('compare-panel').querySelector('.mpi-row').style.backgroundImage = "linear-gradient(135deg, #fafffd 0%, #d0ddd3 100%)";
+
 
         map.addSource('polygons', {
             'type': 'geojson',
-            'data': './web_test_data.geojson',
+            'data': './greenspaces.geojson',
             'promoteId': 'id'
         });
 
         map.addSource('pois', {
             'type': 'geojson',
-            'data': './pois.geojson',
+            'data': './points_of_interest.geojson',
         });
 
         map.addSource('ams', {
             'type': 'geojson',
-            'data': './ams.geojson',
+            'data': './amenities.geojson',
         });
 
         map.addLayer({
@@ -835,20 +656,33 @@ terrain
             'id': 'polygon-outline',
             'type': 'line',
             'source': 'polygons',
-            'layout': {},
+            'layout': {
+                // 'line-sort-key': [
+                //     'case',
+                //     ['boolean', ['feature-state', 'hover'], false],
+                //     1,
+                //     0
+                // ]
+            },
             'paint': {
                 'line-color': [
                     'case',
                     ['boolean', ['feature-state', 'selected_main'], false],
-                    "#000000",
-                    "#144228"
+                    "#006837",
+                    ['boolean', ['feature-state', 'selected_compare'], false],
+                    "#f67b4a",
+                    ['boolean', ['feature-state', 'hover'], false],
+                    "#229c52",
+                    "#000000"
                 ],
                 'line-width': [
                     'case',
-                    ['boolean', ['feature-state', 'hover'], false],
-                    4,
                     ['boolean', ['feature-state', 'selected_main'], false],
                     6,
+                    ['boolean', ['feature-state', 'selected_compare'], false],
+                    6,
+                    ['boolean', ['feature-state', 'hover'], false],
+                    4,
                     1
                 ]
             }
@@ -857,12 +691,33 @@ terrain
 
         map.addLayer({
             'id': 'poi-markers',
-            'type': 'circle',
+            'type': 'symbol',
             'source': 'pois',
-            'layout': {},
-            'paint': {
-                'circle-color': "#ff0000",
+            'layout': {
+                'text-field': [
+                    'match',
+                    ['get', 'Type_of_Po'],
+                    "Trig Points",
+                    "𖦏",
+                    "Sculpture",
+                    "🕺",
+                    "Historical Building",
+                    "🏛",
+                    "Historical Plaque/",
+                    "🕮",
+                    "Mural",
+                    "🖼",
+                    "Artistic Garden",
+                    "🎕",
+                    "Monument",
+                    "𓉶",
+                    "."
+                ]
             },
+
+            // 'paint': {
+            //     'circle-color': "#ff0000",
+            // },
             'minzoom': 13,
             'filter': [
                 'case',
@@ -876,12 +731,44 @@ terrain
 
         map.addLayer({
             'id': 'am-markers',
-            'type': 'circle',
+            'type': 'symbol',
             'source': 'ams',
-            'layout': {},
-            'paint': {
-                'circle-color': "#0000ff",
+            'layout': {
+                'text-field': [
+                    'match',
+                    ['get', 'Type_of_Am'],
+                    "Fixed Seating",
+                    "┳━┳",
+                    "Cafe/Kiosk",
+                    "☕︎",
+                    "Outdoor Gym Equipment",
+                    "𝄂𝄂—𝄂𝄂",
+                    "Playgrounds",
+                    "🛝",
+                    "Cycling Racks",
+                    "🚲",
+                    "Public Toilets",
+                    "🚻",
+                    "Changing/Locker Room",
+                    "",
+                    "Community Garden",
+                    "✿",
+                    "Drinking Fountain",
+                    "",
+                    "Non-Fixed Seating",
+                    "🪑",
+                    "Shed",
+                    "𖠿",
+                    'Performance Space',
+                    "♫",
+                    "Sport Court/Pitch",
+                    "⚽︎",
+                    "."
+                ]
             },
+            // 'paint': {
+            //     'circle-color': "#0000ff",
+            // },
             'minzoom': 13,
             'filter': [
                 'case',
@@ -957,7 +844,6 @@ terrain
                     }
 
                     if (['seasonality', 'price'].includes(field)) {
-                        console.log(field + " in reversies");
                         negative_color = '#229c52';
                         positive_color = '#da372a';
                     }
@@ -996,24 +882,15 @@ terrain
                 }
 
                 if (field != 'mpi') {
-
                     if (panel_target == 'compare-panel') {
-                        radar_chart_compare.data.datasets.forEach((dataset) => {
-                            dataset.data.push(featureProperties[field + '_bin']);
-                        });
+                        radar_chart.data.datasets[1].data.push(featureProperties[field + '_bin']);
                     } else {
-                        radar_chart.data.datasets.forEach((dataset) => {
-                            dataset.data.push(featureProperties[field + '_bin']);
-                        });
-
+                        radar_chart.data.datasets[0].data.push(featureProperties[field + '_bin']);
                     }
                 }
             }
-            if (panel_target == 'compare-panel') {
-                radar_chart_compare.update();
-            } else {
-                radar_chart.update();
-            }
+            radar_chart.update();
+
         }
 
 
@@ -1029,13 +906,7 @@ terrain
                         layers: ['polygon-fill']
                     })[0];
 
-                    radar_chart.data.datasets.forEach((dataset) => {
-                        dataset.data = [];
-                    });
-
-                    radar_chart_compare.data.datasets.forEach((dataset) => {
-                        dataset.data = [];
-                    });
+                    radar_chart.data.datasets[1].data = []
 
                     if (feature) {
                         const featureProperties = feature['properties'];
@@ -1064,13 +935,8 @@ terrain
                         layers: ['polygon-fill']
                     })[0];
 
-                    radar_chart.data.datasets.forEach((dataset) => {
-                        dataset.data = [];
-                    });
+                    radar_chart.data.datasets[0].data = []
 
-                    radar_chart_compare.data.datasets.forEach((dataset) => {
-                        dataset.data = [];
-                    });
 
                     if (feature) {
                         const featureProperties = feature['properties'];
@@ -1133,31 +999,33 @@ terrain
             })[0];
 
 
-            radar_chart.data.datasets.forEach((dataset) => {
-                dataset.data = [];
-            });
-
-            radar_chart_compare.data.datasets.forEach((dataset) => {
-                dataset.data = [];
-            });
 
             let panel_target = compare_mode ? 'compare-panel' : 'info-panel'
 
             if (compare_mode) {
+                radar_chart.data.datasets[1].data = []
+
                 if (!feature) {
                     if (selectedComparisonId !== null) {
                         map.setFeatureState({ source: 'polygons', id: selectedComparisonId }, { hover: false });
+                        map.setFeatureState({ source: 'polygons', id: selectedComparisonId }, { selected_compare: false });
+
                     }
                     selectedComparisonId = null;
                     document.getElementById("compare-button").style.display = "none";
+                    compare_button_shown = false;
                 } else {
                     const featureProperties = feature['properties'];
                     if (selectedComparisonId !== null) {
                         map.setFeatureState({ source: 'polygons', id: selectedComparisonId }, { hover: false });
+                        map.setFeatureState({ source: 'polygons', id: selectedComparisonId }, { selected_compare: false });
+
                     }
                     selectedComparisonId = featureProperties['id'];
                     map.setFeatureState({ source: 'polygons', id: selectedComparisonId }, { hover: true });
+                    map.setFeatureState({ source: 'polygons', id: selectedComparisonId }, { selected_compare: true });
                     document.getElementById("compare-button").style.display = "flex";
+                    compare_button_shown = true;
 
                     updateFields(featureProperties, panel_target);
 
@@ -1185,6 +1053,8 @@ terrain
                 }
 
             } else {
+                radar_chart.data.datasets[0].data = []
+
                 if (!feature) {
                     //if there's already a selected feature, disable it
                     if (selectedFeatureId !== null) {
@@ -1193,6 +1063,7 @@ terrain
                     }
                     selectedFeatureId = null;
                     document.getElementById("compare-button").style.display = "none";
+                    compare_button_shown = false;
                 } else {
                     const featureProperties = feature['properties'];
                     selectedFeatureProperties = featureProperties;
@@ -1205,7 +1076,7 @@ terrain
                     map.setFeatureState({ source: 'polygons', id: selectedFeatureId }, { hover: true });
                     map.setFeatureState({ source: 'polygons', id: selectedFeatureId }, { selected_main: true });
                     document.getElementById("compare-button").style.display = "flex";
-
+                    compare_button_shown = true;
                     updateFields(featureProperties, panel_target);
 
                     let bounds = new maplibregl.LngLatBounds();
@@ -1242,10 +1113,22 @@ terrain
         }
 
         // document.getElementById("reset-mode").addEventListener("click", function () { set_viewing_mode("mpi") }, false);
-        document.getElementById("read-more-button").addEventListener("click", function () { document.getElementById("read-more-panel").style.display = 'block' }, false);
-        document.getElementById("read-more-x").addEventListener("click", function () { document.getElementById("read-more-panel").style.display = 'none' }, false);
+        document.getElementById("read-more-button").addEventListener("click", function () {
+            document.getElementById("read-more-panel").style.display = 'block';
+            document.getElementById("page-blocker").style.display = 'block';
+
+        }, false);
+        document.getElementById("read-more-x").addEventListener("click", function () {
+            document.getElementById("read-more-panel").style.display = 'none'
+            document.getElementById("page-blocker").style.display = 'none';
+        }, false);
+
         document.getElementById("compare-button").addEventListener("click", toggle_compare_mode, false);
         document.getElementById("compare-x").addEventListener("click", toggle_compare_mode, false);
+
+        document.getElementById("download-submit-button").addEventListener("click", getDownloads, false)
+        document.getElementById("download-label").addEventListener("click", toggle_downloads, false);
+        document.getElementById("download-x").addEventListener("click", toggle_downloads, false);
 
 
     });
@@ -1253,16 +1136,27 @@ terrain
     //handle changes to view mode
     function set_viewing_mode(mode) {
         document.querySelectorAll('.metric').forEach(el => {
-            el.style.border = "2px solid transparent";
-            el.style.backgroundColor = "";
+            el.style.border = "";
+            el.style.backgroundColor = " #e5f2e8";
+            el.style.backgroundImage = "linear-gradient(135deg, #fafffd 0%, #d0ddd3 100%)";
         });
 
         map.setGlobalStateProperty('mode', mode);
 
+
+
         document.getElementById('info-panel').querySelector('.' + mode + '-row').style.border = "2px solid black";
-        document.getElementById('info-panel').querySelector('.' + mode + '-row').style.backgroundColor = "rgba(45, 135, 84, 0.3)";
+        document.getElementById('info-panel').querySelector('.' + mode + '-row').style.backgroundColor = "#2ec27e";
+        document.getElementById('info-panel').querySelector('.' + mode + '-row').style.backgroundImage = "linear-gradient(135deg, #43d793 0%, #19ad69 100%)";
+
+
         document.getElementById('compare-panel').querySelector('.' + mode + '-row').style.border = "2px solid black";
-        document.getElementById('compare-panel').querySelector('.' + mode + '-row').style.backgroundColor = "rgba(45, 135, 84, 0.3)";
+        document.getElementById('compare-panel').querySelector('.' + mode + '-row').style.backgroundColor = "#2ec27e";
+        document.getElementById('compare-panel').querySelector('.' + mode + '-row').style.backgroundImage = "linear-gradient(135deg, #43d793 0%, #19ad69 100%)";
+
+
+
+
 
         map.setPaintProperty('polygon-fill', 'fill-color',
             [
@@ -1271,6 +1165,7 @@ terrain
                 '#a50026', 1, '#a50026', 2, '#da372a', 3, '#f67b4a', 4, '#fdbf6f', 5, '#feeea2', 6, '#eaf6a2', 7, '#b7e075', 8, '#74c365', 9, '#229c52', 10, '#006837'
             ]
         );
+
         //document.getElementById('mode-label').textContent = id_to_full(mode);
         return;
     }
