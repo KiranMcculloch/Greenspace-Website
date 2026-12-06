@@ -847,6 +847,7 @@ terrain
             //display basic attributes
             document.getElementById(panel_target).querySelector('.feature-name-field').textContent = featureProperties['name']
             document.getElementById(panel_target).querySelector('.feature-id-field').textContent = featureProperties['id']
+            document.getElementById(panel_target).querySelector('.feature-overall-rank-field').textContent = featureProperties['overall_rank']
             document.getElementById(panel_target).querySelector('.feature-type-field').textContent = capitalize(featureProperties['type'])
             document.getElementById(panel_target).querySelector('.top-info-panel').style.backgroundImage = "url(./img/by_id/" + featureProperties['id'] + ".jpg)";
 
@@ -864,7 +865,6 @@ terrain
                     if (field == viewing_mode) {
                         positive_color = 'white'
                     }
-
 
                     let raw_value_diff = raw_value - Number(selectedFeatureProperties[field + "_raw"]);
                     if (field == 'mpi') {
