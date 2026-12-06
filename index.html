@@ -1,9 +1,6 @@
 <!-- 
--markers for poi/am data
--read more page
----content
+-read more page content
 -clean up reused code *
--fix green on green in compare mode
 -migrate to uni servers
 -->
 
@@ -298,6 +295,7 @@ terrain
     var compare_mode = false;
     var compare_button_shown = false;
     var downloads_open = false;
+    var viewing_mode = 'mpi';
 
     let hoveredFeatureId = null;
     let selectedFeatureId = null;
@@ -416,6 +414,7 @@ terrain
         doubleClickZoom: false,
         style: {
             'version': 8,
+            'sprite': new URL("./img/sprites", document.baseURI).href,
             'sources': {
                 'basemap': {
                     'tiles': ['https://basemaps.cartocdn.com/rastertiles/voyager_nolabels/{z}/{x}/{y}.png?key=cb1_5f9u_1_5a4724b5cfa5da543deeb4cc'],
@@ -452,9 +451,7 @@ terrain
             [-2.8, 56.07]  // Northeast coordinates
         ]
     });
-    let image_data = map.loadImage("./img/by_id/3.jpg")
 
-    map.addImage("test_svg", image_data);
 
 
 
@@ -690,34 +687,130 @@ terrain
         });
 
         map.addLayer({
+            'id': 'am-markers',
+            'type': 'symbol',
+            'source': 'ams',
+            'layout': {
+                'icon-size': 0.75,
+                'icon-image': [
+                    'match',
+                    ['get', 'Type_of_Am'],
+                    "Fixed Seating",
+                    "bench",
+                    "Cafe/Kiosk",
+                    "cafe",
+                    "Outdoor Gym Equipment",
+                    "dumbbell",
+                    "Playgrounds",
+                    "slide",
+                    "Cycling Racks",
+                    "bike",
+                    "Public Toilets",
+                    "bathroom",
+                    "Changing/Locker Room",
+                    "lockers",
+                    "Community Garden",
+                    "garden",
+                    "Drinking Fountain",
+                    "water_fountain",
+                    "Non-Fixed Seating",
+                    "chair",
+                    "Shed",
+                    "shed",
+                    'Performance Space',
+                    "drama",
+                    "Sport Court/Pitch",
+                    "court",
+                    "."
+                ],
+                'symbol-sort-key': [
+                    'match',
+                    ['get', 'Type_of_Am'],
+                    "Fixed Seating",
+                    3,
+                    "Cafe/Kiosk",
+                    1,
+                    "Outdoor Gym Equipment",
+                    2,
+                    "Playgrounds",
+                    1,
+                    "Cycling Racks",
+                    2,
+                    "Public Toilets",
+                    2,
+                    "Changing/Locker Room",
+                    2,
+                    "Community Garden",
+                    1,
+                    "Drinking Fountain",
+                    2,
+                    "Non-Fixed Seating",
+                    2,
+                    "Shed",
+                    3,
+                    'Performance Space',
+                    1,
+                    "Sport Court/Pitch",
+                    3,
+                    4
+                ]
+            },
+            'minzoom': 13,
+            'filter': [
+                'case',
+                ['==', 'mpi', ['global-state', 'mode']],
+                true,
+                ['!=', 'am', ['global-state', 'mode']],
+                false,
+                ['==', 'am', ['global-state', 'mode']],
+            ]
+        });
+
+        map.addLayer({
             'id': 'poi-markers',
             'type': 'symbol',
             'source': 'pois',
             'layout': {
-                'text-field': [
+                'icon-size': 0.75,
+                'icon-image': [
                     'match',
                     ['get', 'Type_of_Po'],
                     "Trig Points",
-                    "𖦏",
+                    "trig",
                     "Sculpture",
-                    "🕺",
+                    "statue",
                     "Historical Building",
-                    "🏛",
+                    "historic_building",
                     "Historical Plaque/",
-                    "🕮",
+                    "map",
                     "Mural",
-                    "🖼",
+                    "mural",
                     "Artistic Garden",
-                    "🎕",
+                    "art_garden",
                     "Monument",
-                    "𓉶",
+                    "monument",
                     "."
+                ],
+                'symbol-sort-key': [
+                    'match',
+                    ['get', 'Type_of_Po'],
+                    "Trig Points",
+                    2,
+                    "Sculpture",
+                    1,
+                    "Historical Building",
+                    1,
+                    "Historical Plaque/",
+                    3,
+                    "Mural",
+                    2,
+                    "Artistic Garden",
+                    2,
+                    "Monument",
+                    1,
+                    4
                 ]
             },
-
-            // 'paint': {
-            //     'circle-color': "#ff0000",
-            // },
             'minzoom': 13,
             'filter': [
                 'case',
@@ -729,56 +822,7 @@ terrain
             ]
         });
 
-        map.addLayer({
-            'id': 'am-markers',
-            'type': 'symbol',
-            'source': 'ams',
-            'layout': {
-                'text-field': [
-                    'match',
-                    ['get', 'Type_of_Am'],
-                    "Fixed Seating",
-                    "┳━┳",
-                    "Cafe/Kiosk",
-                    "☕︎",
-                    "Outdoor Gym Equipment",
-                    "𝄂𝄂—𝄂𝄂",
-                    "Playgrounds",
-                    "🛝",
-                    "Cycling Racks",
-                    "🚲",
-                    "Public Toilets",
-                    "🚻",
-                    "Changing/Locker Room",
-                    "",
-                    "Community Garden",
-                    "✿",
-                    "Drinking Fountain",
-                    "",
-                    "Non-Fixed Seating",
-                    "🪑",
-                    "Shed",
-                    "𖠿",
-                    'Performance Space',
-                    "♫",
-                    "Sport Court/Pitch",
-                    "⚽︎",
-                    "."
-                ]
-            },
-            // 'paint': {
-            //     'circle-color': "#0000ff",
-            // },
-            'minzoom': 13,
-            'filter': [
-                'case',
-                ['==', 'mpi', ['global-state', 'mode']],
-                true,
-                ['!=', 'am', ['global-state', 'mode']],
-                false,
-                ['==', 'am', ['global-state', 'mode']],
-            ]
-        });
+
 
 
 
@@ -817,6 +861,10 @@ terrain
                 if (selectedFeatureProperties && compare_mode) {
                     let negative_color = '#da372a';
                     let positive_color = '#229c52';
+                    if (field == viewing_mode) {
+                        positive_color = 'white'
+                    }
+
 
                     let raw_value_diff = raw_value - Number(selectedFeatureProperties[field + "_raw"]);
                     if (field == 'mpi') {
@@ -846,8 +894,10 @@ terrain
                     if (['seasonality', 'price'].includes(field)) {
                         negative_color = '#229c52';
                         positive_color = '#da372a';
+                        if (field == viewing_mode) {
+                            negative_color = 'white'
+                        }
                     }
-
                     if (raw_value_diff < 0) {
                         document.getElementById("compare-panel").querySelector('.' + field + '-diff').style.color = negative_color;
                         document.getElementById("compare-panel").querySelector('.' + field + '-diff').textContent = format_field(field, raw_value_diff);
@@ -1143,16 +1193,21 @@ terrain
 
         map.setGlobalStateProperty('mode', mode);
 
-
+        viewing_mode = mode;
 
         document.getElementById('info-panel').querySelector('.' + mode + '-row').style.border = "2px solid black";
         document.getElementById('info-panel').querySelector('.' + mode + '-row').style.backgroundColor = "#2ec27e";
         document.getElementById('info-panel').querySelector('.' + mode + '-row').style.backgroundImage = "linear-gradient(135deg, #43d793 0%, #19ad69 100%)";
-
+        document.getElementById('info-panel').querySelector('.' + mode + '-row').querySelectorAll('.difference-indicator').forEach(el => {
+            el.style.setProperty("color", "white", "important");
+        });
 
         document.getElementById('compare-panel').querySelector('.' + mode + '-row').style.border = "2px solid black";
         document.getElementById('compare-panel').querySelector('.' + mode + '-row').style.backgroundColor = "#2ec27e";
         document.getElementById('compare-panel').querySelector('.' + mode + '-row').style.backgroundImage = "linear-gradient(135deg, #43d793 0%, #19ad69 100%)";
+        document.getElementById('compare-panel').querySelector('.' + mode + '-row').querySelectorAll('.difference-indicator').forEach(el => {
+            el.style.setProperty("color", "white", "important");
+        });
 
 
 
